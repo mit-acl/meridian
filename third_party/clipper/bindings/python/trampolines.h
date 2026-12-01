@@ -21,9 +21,9 @@ template <class PairwiseInvariantBase = clipper::invariants::PairwiseInvariant>
 class PyPairwiseInvariant : public PyInvariant<PairwiseInvariantBase> {
 public:
     using PyInvariant<PairwiseInvariantBase>::PyInvariant; // Inherit constructors
-    using Datum = clipper::invariants::Datum; // for convenience
+    using DatumRef = clipper::invariants::DatumRef; // for convenience
     // trampoline for virtual function
-    double operator()(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) override {
+    double operator()(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) override {
       pybind11::gil_scoped_acquire acquire; // Acquire GIL before calling Python code
       PYBIND11_OVERRIDE_PURE_NAME(double, PairwiseInvariantBase, "__call__", operator(), ai, aj, bi, bj);
     }
@@ -33,9 +33,9 @@ template <class PairwiseAndSingleInvariantBase = clipper::invariants::PairwiseAn
 class PyPairwiseAndSingleInvariant : public PyPairwiseInvariant<PairwiseAndSingleInvariantBase> {
 public:
     using PyPairwiseInvariant<PairwiseAndSingleInvariantBase>::PyPairwiseInvariant; // Inherit constructors
-    using Datum = clipper::invariants::Datum; // for convenience
+    using DatumRef = clipper::invariants::DatumRef; // for convenience
     // trampoline for virtual function
-    double single_similarity(const Datum& ai, const Datum& bi) override {
+    double single_similarity(const DatumRef& ai, const DatumRef& bi) override {
       pybind11::gil_scoped_acquire acquire; // Acquire GIL before calling Python code
       PYBIND11_OVERRIDE_PURE_NAME(double, PairwiseAndSingleInvariantBase, "single_similarity", single_similarity, ai, bi);
     }
@@ -45,7 +45,7 @@ public:
       PYBIND11_OVERRIDE_PURE_NAME(double, PairwiseAndSingleInvariantBase, "pairwise_single_fusion", pairwise_single_fusion, single_i, single_j, pair_ij);
     }
     // trampoline for virtual function
-    double pairwise_similarity(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) override {
+    double pairwise_similarity(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) override {
       pybind11::gil_scoped_acquire acquire; // Acquire GIL before calling Python code
       PYBIND11_OVERRIDE_PURE_NAME(double, PairwiseAndSingleInvariantBase, "pairwise_similarity", pairwise_similarity, ai, aj, bi, bj);
     }

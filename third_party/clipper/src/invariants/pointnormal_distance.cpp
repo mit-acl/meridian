@@ -10,8 +10,8 @@
 namespace clipper {
 namespace invariants {
 
-double PointNormalDistance::operator()(const Datum& ai, const Datum& aj,
-                                       const Datum& bi, const Datum& bj)
+double PointNormalDistance::operator()(const DatumRef& ai, const DatumRef& aj,
+                                       const DatumRef& bi, const DatumRef& bj)
 {
   // point distance
   const double l1 = (ai.head<3>() - aj.head<3>()).norm();

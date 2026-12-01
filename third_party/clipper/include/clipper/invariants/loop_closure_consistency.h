@@ -57,11 +57,11 @@ public:
    *
    * Since D1=D2=D and A[k]=(k,k), ai==bi and aj==bj. Only ai and aj are used.
    */
-  double pairwise_similarity(const Datum& ai, const Datum& aj,
-                             const Datum& bi, const Datum& bj) override;
+  double pairwise_similarity(const DatumRef& ai, const DatumRef& aj,
+                             const DatumRef& bi, const DatumRef& bj) override;
 
   /// Returns 1.0 — no per-candidate feature score.
-  double single_similarity(const Datum& ai, const Datum& bi) override;
+  double single_similarity(const DatumRef& ai, const DatumRef& bi) override;
 
   /// Returns pair_ij directly — single scores are neutral.
   double pairwise_single_fusion(const double& pair_ij,

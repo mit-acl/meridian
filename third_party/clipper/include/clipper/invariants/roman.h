@@ -70,7 +70,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    double pairwise_similarity(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) override;
+    double pairwise_similarity(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) override;
 
     /**
      * @brief      Functor for fusing the pairwise and single scores
@@ -91,7 +91,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi)
      */
-    virtual double single_similarity(const Datum& ai, const Datum& bi) override;
+    virtual double single_similarity(const DatumRef& ai, const DatumRef& bi) override;
 
   private:
     Params params_;

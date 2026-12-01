@@ -17,8 +17,8 @@
 namespace clipper {
 namespace invariants {
 
-double GeneralSegmentDistance::pairwise_similarity(const Datum& ai, const Datum& aj,
-                                     const Datum& bi, const Datum& bj)
+double GeneralSegmentDistance::pairwise_similarity(const DatumRef& ai, const DatumRef& aj,
+                                     const DatumRef& bi, const DatumRef& bj)
 {
   const GeneralSegmentDistance::SegmentType type_ai = static_cast<GeneralSegmentDistance::SegmentType>(static_cast<int>(ai(0)));
   const GeneralSegmentDistance::SegmentType type_aj = static_cast<GeneralSegmentDistance::SegmentType>(static_cast<int>(aj(0)));
@@ -27,20 +27,20 @@ double GeneralSegmentDistance::pairwise_similarity(const Datum& ai, const Datum&
   switch (type_ai)
   {
   case GeneralSegmentDistance::POINT: {
-    const GeneralSegmentDistance::Point point_ai = datum_to_point(ai);
-    const GeneralSegmentDistance::Point point_bi = datum_to_point(bi);
+    const GeneralSegmentDistance::Point point_ai = datum_to_point(ai, false);
+    const GeneralSegmentDistance::Point point_bi = datum_to_point(bi, false);
 
     if (type_aj == GeneralSegmentDistance::POINT) {
-      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj);
-      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj);
+      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj, false);
+      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj, false);
       return GeneralSegmentDistance::pairwise_point_to_point_sim(point_ai, point_aj, point_bi, point_bj);
     } else if (type_aj == GeneralSegmentDistance::LINE) {
-      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj);
-      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj);
+      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj, false);
+      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj, false);
       return GeneralSegmentDistance::pairwise_point_to_line_sim(point_ai, line_aj, point_bi, line_bj);
     } else if (type_aj == GeneralSegmentDistance::PLANE) {
-      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj);
-      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj);
+      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj, false);
+      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj, false);
       return GeneralSegmentDistance::pairwise_point_to_plane_sim(point_ai, plane_aj, point_bi, plane_bj);
     } else {
       // Should not reach here!
@@ -49,20 +49,20 @@ double GeneralSegmentDistance::pairwise_similarity(const Datum& ai, const Datum&
     break;
   }
   case GeneralSegmentDistance::LINE: {
-    const GeneralSegmentDistance::Line line_ai = datum_to_line(ai);
-    const GeneralSegmentDistance::Line line_bi = datum_to_line(bi);
+    const GeneralSegmentDistance::Line line_ai = datum_to_line(ai, false);
+    const GeneralSegmentDistance::Line line_bi = datum_to_line(bi, false);
     if (type_aj == GeneralSegmentDistance::POINT) {
-      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj);
-      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj);
+      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj, false);
+      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj, false);
 
       return GeneralSegmentDistance::pairwise_point_to_line_sim(point_aj, line_ai, point_bj, line_bi);
     } else if (type_aj == GeneralSegmentDistance::LINE) {
-      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj);
-      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj);
+      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj, false);
+      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj, false);
       return GeneralSegmentDistance::pairwise_line_to_line_sim(line_ai, line_aj, line_bi, line_bj);
     } else if (type_aj == GeneralSegmentDistance::PLANE) {
-      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj);
-      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj);
+      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj, false);
+      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj, false);
       return GeneralSegmentDistance::pairwise_line_to_plane_sim(line_ai, plane_aj, line_bi, plane_bj);
     } else {
       // Should not reach here!
@@ -71,19 +71,19 @@ double GeneralSegmentDistance::pairwise_similarity(const Datum& ai, const Datum&
     break;
   }
   case GeneralSegmentDistance::PLANE: {
-    const GeneralSegmentDistance::Plane plane_ai = datum_to_plane(ai);
-    const GeneralSegmentDistance::Plane plane_bi = datum_to_plane(bi);
+    const GeneralSegmentDistance::Plane plane_ai = datum_to_plane(ai, false);
+    const GeneralSegmentDistance::Plane plane_bi = datum_to_plane(bi, false);
     if (type_aj == GeneralSegmentDistance::POINT) {
-      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj);
-      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj);
+      const GeneralSegmentDistance::Point point_aj = datum_to_point(aj, false);
+      const GeneralSegmentDistance::Point point_bj = datum_to_point(bj, false);
       return GeneralSegmentDistance::pairwise_point_to_plane_sim(point_aj, plane_ai, point_bj, plane_bi);
     } else if (type_aj == GeneralSegmentDistance::LINE) {
-      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj);
-      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj);
+      const GeneralSegmentDistance::Line line_aj = datum_to_line(aj, false);
+      const GeneralSegmentDistance::Line line_bj = datum_to_line(bj, false);
       return GeneralSegmentDistance::pairwise_line_to_plane_sim(line_aj, plane_ai, line_bj, plane_bi);
     } else if (type_aj == GeneralSegmentDistance::PLANE) {
-      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj);
-      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj);
+      const GeneralSegmentDistance::Plane plane_aj = datum_to_plane(aj, false);
+      const GeneralSegmentDistance::Plane plane_bj = datum_to_plane(bj, false);
       return GeneralSegmentDistance::pairwise_plane_to_plane_sim(plane_ai, plane_aj, plane_bi, plane_bj);
     } else {
       // Should not reach here!
@@ -110,7 +110,7 @@ double GeneralSegmentDistance::pairwise_single_fusion(
   }
 }
 
-double GeneralSegmentDistance::single_similarity(const Datum& ai, const Datum& bi)
+double GeneralSegmentDistance::single_similarity(const DatumRef& ai, const DatumRef& bi)
 {
   const bool use_angle = use_angle_similarity(ai);
   const bool use_cosine = (params_.cos_feature_dim > 0);
@@ -179,7 +179,7 @@ double GeneralSegmentDistance::single_similarity(const Datum& ai, const Datum& b
   return std::pow(score, root);
 }
 
-double GeneralSegmentDistance::single_angle_similarity(const Datum& ai, const Datum& bi)
+double GeneralSegmentDistance::single_angle_similarity(const DatumRef& ai, const DatumRef& bi)
 {
   Eigen::VectorXd dir_ai;
   Eigen::VectorXd dir_bi;
@@ -565,18 +565,18 @@ double GeneralSegmentDistance::single_angle_similarity(const Datum& ai, const Da
   }
 
 
-  GeneralSegmentDistance::Point GeneralSegmentDistance::datum_to_point(const Datum& datum) 
+  GeneralSegmentDistance::Point GeneralSegmentDistance::datum_to_point(const DatumRef& datum, bool with_features) 
   {
     Point point;
     point.point = datum.segment(1, params_.dim);
-    if (params_.ratio_feature_dim > 0)
+    if (with_features && params_.ratio_feature_dim > 0)
       point.ratio_feature = datum.segment(1 + params_.dim, params_.ratio_feature_dim);
-    if (params_.cos_feature_dim > 0)
+    if (with_features && params_.cos_feature_dim > 0)
       point.cos_feature = datum.segment(1 + params_.dim + params_.ratio_feature_dim, params_.cos_feature_dim);
     return point;
   }
 
-  GeneralSegmentDistance::Line GeneralSegmentDistance::datum_to_line(const Datum& datum) 
+  GeneralSegmentDistance::Line GeneralSegmentDistance::datum_to_line(const DatumRef& datum, bool with_features) 
   {
     Line line;
     uint32_t idx = 1;
@@ -597,16 +597,16 @@ double GeneralSegmentDistance::single_angle_similarity(const Datum& ai, const Da
       idx += params_.dim;
     }
 
-    if (params_.ratio_feature_dim > 0)
+    if (with_features && params_.ratio_feature_dim > 0)
       line.ratio_feature = datum.segment(idx, params_.ratio_feature_dim);
     idx += params_.ratio_feature_dim;
     
-    if (params_.cos_feature_dim > 0)
+    if (with_features && params_.cos_feature_dim > 0)
       line.cos_feature = datum.segment(idx, params_.cos_feature_dim);
     return line;
   }
 
-  GeneralSegmentDistance::Plane GeneralSegmentDistance::datum_to_plane(const Datum& datum) 
+  GeneralSegmentDistance::Plane GeneralSegmentDistance::datum_to_plane(const DatumRef& datum, bool with_features) 
   {
     Plane plane;
     uint32_t idx = 1;
@@ -616,17 +616,17 @@ double GeneralSegmentDistance::single_angle_similarity(const Datum& ai, const Da
     plane.normal = datum.segment(idx, params_.dim);
     idx += params_.dim;
 
-    if (params_.ratio_feature_dim > 0)
+    if (with_features && params_.ratio_feature_dim > 0)
       plane.ratio_feature = datum.segment(idx, params_.ratio_feature_dim);
     idx += params_.ratio_feature_dim;
 
-    if (params_.cos_feature_dim > 0)
+    if (with_features && params_.cos_feature_dim > 0)
       plane.cos_feature = datum.segment(idx, params_.cos_feature_dim);
     return plane;
   }
 
 
-  Datum GeneralSegmentDistance::cos_feature_from_datum(const Datum& datum)
+  Datum GeneralSegmentDistance::cos_feature_from_datum(const DatumRef& datum)
   {
     const GeneralSegmentDistance::SegmentType type_datum = 
       static_cast<GeneralSegmentDistance::SegmentType>(static_cast<int>(datum(0)));
@@ -645,7 +645,7 @@ double GeneralSegmentDistance::single_angle_similarity(const Datum& ai, const Da
     }
   }
 
-  Datum GeneralSegmentDistance::ratio_feature_from_datum(const Datum& datum)
+  Datum GeneralSegmentDistance::ratio_feature_from_datum(const DatumRef& datum)
   {
     const GeneralSegmentDistance::SegmentType type_datum = 
       static_cast<GeneralSegmentDistance::SegmentType>(static_cast<int>(datum(0)));

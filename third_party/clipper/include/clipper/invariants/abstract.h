@@ -18,6 +18,10 @@ namespace invariants {
 
   using Data = Eigen::MatrixXd;
   using Datum = Eigen::VectorXd;
+  // Read-only view of a datum (e.g. a column of Data). Invariants take this
+  // instead of `const Datum&` so passing D.col(i) does not copy the column
+  // (which includes the full cos_feature) into a temporary VectorXd per call.
+  using DatumRef = Eigen::Ref<const Eigen::VectorXd>;
 
   /**
    * @brief      Abstract base clase for all invariant types.
@@ -68,7 +72,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    virtual double operator()(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) = 0;
+    virtual double operator()(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) = 0;
   };
 
   using PairwiseInvariantPtr = std::shared_ptr<PairwiseInvariant>;
@@ -92,7 +96,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    double operator()(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) 
+    double operator()(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) 
     {
       return pairwise_similarity(ai, aj, bi, bj);
     }
@@ -107,7 +111,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    virtual double pairwise_similarity(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) = 0;
+    virtual double pairwise_similarity(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) = 0;
 
     /**
      * @brief      Functor for the scoring of a single association
@@ -117,7 +121,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi)
      */
-    virtual double single_similarity(const Datum& ai, const Datum& bi) = 0;
+    virtual double single_similarity(const DatumRef& ai, const DatumRef& bi) = 0;
 
     /**
      * @brief      Functor for fusing the pairwise and single scores

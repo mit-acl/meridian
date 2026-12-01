@@ -40,7 +40,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    double operator()(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) override;
+    double operator()(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) override;
 
   private:
     Params params_;

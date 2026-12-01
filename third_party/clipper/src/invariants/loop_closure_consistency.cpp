@@ -20,8 +20,8 @@ LoopClosureConsistency::LoopClosureConsistency(
 {}
 
 double LoopClosureConsistency::pairwise_similarity(
-    const Datum& ai, const Datum& aj,
-    const Datum& bi, const Datum& bj)
+    const DatumRef& ai, const DatumRef& aj,
+    const DatumRef& bi, const DatumRef& bj)
 {
   // Decode candidate i
   const int aerial_idx_i = static_cast<int>(ai[0]);
@@ -106,7 +106,7 @@ double LoopClosureConsistency::pairwise_similarity(
 }
 
 double LoopClosureConsistency::single_similarity(
-    const Datum& ai, const Datum& /*bi*/)
+    const DatumRef& ai, const DatumRef& /*bi*/)
 {
   return ai[18];
 }

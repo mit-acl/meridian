@@ -16,8 +16,8 @@ PoseConsistency::PoseConsistency(const Params& params)
 {}
 
 double PoseConsistency::pairwise_similarity(
-    const Datum& ai, const Datum& aj,
-    const Datum& /*bi*/, const Datum& /*bj*/)
+    const DatumRef& ai, const DatumRef& aj,
+    const DatumRef& /*bi*/, const DatumRef& /*bj*/)
 {
   // Decode poses from flattened row-major 4x4 matrices
   const Eigen::Matrix4d T_i =
@@ -53,7 +53,7 @@ double PoseConsistency::pairwise_similarity(
 }
 
 double PoseConsistency::single_similarity(
-    const Datum& /*ai*/, const Datum& /*bi*/)
+    const DatumRef& /*ai*/, const DatumRef& /*bi*/)
 {
   return 1.0;
 }

@@ -14,8 +14,8 @@
 namespace clipper {
 namespace invariants {
 
-double ROMAN::pairwise_similarity(const Datum& ai, const Datum& aj,
-                                     const Datum& bi, const Datum& bj)
+double ROMAN::pairwise_similarity(const DatumRef& ai, const DatumRef& aj,
+                                     const DatumRef& bi, const DatumRef& bj)
 {
 
   // distance between two points in the same cloud
@@ -113,7 +113,7 @@ double ROMAN::pairwise_single_fusion(
   }
 }
 
-double ROMAN::single_similarity(const Datum& ai, const Datum& bi)
+double ROMAN::single_similarity(const DatumRef& ai, const DatumRef& bi)
 {
   double cosine_score_scaled = 0.0;
   double ratio_score = 0.0;

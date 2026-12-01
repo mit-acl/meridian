@@ -10,8 +10,8 @@
 namespace clipper {
 namespace invariants {
 
-double EuclideanDistance::operator()(const Datum& ai, const Datum& aj,
-                                     const Datum& bi, const Datum& bj)
+double EuclideanDistance::operator()(const DatumRef& ai, const DatumRef& aj,
+                                     const DatumRef& bi, const DatumRef& bj)
 {
 
   // distance between two points in the same cloud

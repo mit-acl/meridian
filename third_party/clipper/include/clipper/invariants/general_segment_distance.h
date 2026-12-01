@@ -102,7 +102,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi) and (aj,bj)
      */
-    double pairwise_similarity(const Datum& ai, const Datum& aj, const Datum& bi, const Datum& bj) override;
+    double pairwise_similarity(const DatumRef& ai, const DatumRef& aj, const DatumRef& bi, const DatumRef& bj) override;
 
     /**
      * @brief      Functor for fusing the pairwise and single scores
@@ -123,7 +123,7 @@ namespace invariants {
      *
      * @return     The consistency score for the association of (ai,bi)
      */
-    virtual double single_similarity(const Datum& ai, const Datum& bi) override;
+    virtual double single_similarity(const DatumRef& ai, const DatumRef& bi) override;
 
   private:
     Params params_;
@@ -225,29 +225,38 @@ namespace invariants {
     /**
      * @brief      Conversion from Datum to Point struct
      *
-     * @param[in]  datum    Datum to convert
+     * @param[in]  datum          Datum to convert
+     * @param[in]  with_features  Also copy ratio_feature / cos_feature. The
+     *                            pairwise similarities only use geometry, so
+     *                            they pass false to skip copying the features.
      *
      * @return     The Point struct
      */
-    Point datum_to_point(const Datum& datum);
+    Point datum_to_point(const DatumRef& datum, bool with_features = true);
 
     /**
      * @brief      Conversion from Datum to Line struct
      *
-     * @param[in]  datum    Datum to convert
+     * @param[in]  datum          Datum to convert
+     * @param[in]  with_features  Also copy ratio_feature / cos_feature. The
+     *                            pairwise similarities only use geometry, so
+     *                            they pass false to skip copying the features.
      *
      * @return     The Line struct
      */
-    Line datum_to_line(const Datum& datum);
+    Line datum_to_line(const DatumRef& datum, bool with_features = true);
 
     /**
      * @brief      Conversion from Datum to Plane struct
      *
-     * @param[in]  datum    Datum to convert
+     * @param[in]  datum          Datum to convert
+     * @param[in]  with_features  Also copy ratio_feature / cos_feature. The
+     *                            pairwise similarities only use geometry, so
+     *                            they pass false to skip copying the features.
      *
      * @return     The Plane struct
      */
-    Plane datum_to_plane(const Datum& datum);
+    Plane datum_to_plane(const DatumRef& datum, bool with_features = true);
     
     /**
      * @brief      Extract the cosine feature from a Datum
@@ -256,7 +265,7 @@ namespace invariants {
      *
      * @return     The Datum struct
      */
-    Datum cos_feature_from_datum(const Datum& datum);
+    Datum cos_feature_from_datum(const DatumRef& datum);
 
     /**
      * @brief      Extract the ratio feature from a Datum
@@ -265,7 +274,7 @@ namespace invariants {
      *
      * @return     The Datum struct
      */
-    Datum ratio_feature_from_datum(const Datum& datum);
+    Datum ratio_feature_from_datum(const DatumRef& datum);
 
     /**
      * @brief      Conversion from Point struct to Datum
@@ -355,7 +364,7 @@ namespace invariants {
       return datum_type == SegmentType::PLANE || datum_type == SegmentType::LINE;
     }
 
-    double single_angle_similarity(const Datum& ai, const Datum& bi);
+    double single_angle_similarity(const DatumRef& ai, const DatumRef& bi);
 
     // double maximum_line_distance(const Line& line_i, const Line& line_j);
     bool violates_line_min_dist(const Line& line_i, const Line& line_j, 
