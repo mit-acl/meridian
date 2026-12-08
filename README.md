@@ -14,16 +14,20 @@ For now, we have a small sampler for use as a demo, but our full cross-view geo-
 ## Citation
 
 
-If you find this repo useful in your work, please cite our [paper](https://arxiv.org/pdf/2606.06312):
+If you find this repo useful in your work, please cite our [paper](https://ieeexplore.ieee.org/document/11802971) ([arXiv](https://arxiv.org/abs/2606.06312)):
 
-M. Peterson, Q. Li, Y. Jia, F. Cladera, C. Nieto-Granda, C.J. Taylor, and J.P. How, "Meridian: Metric-Semantic Primitive Matching for Cross-View Geo-Localization Beyond Urban Environments," arXiv preprint arXiv:2606.06312, 2026.
+M. Peterson, Q. Li, Y. Jia, F. Cladera, C. Nieto-Granda, C.J. Taylor, and J.P. How, "Meridian: Metric-Semantic Primitive Matching for Cross-View Geo-Localization Beyond Urban Environments," IEEE Robotics and Automation Letters, vol. 12, no. 1, pp. 915-922, 2026.
 
 ```
-@inproceedings{peterson2025roman,
+@article{peterson2026meridian,
   title={Meridian: Metric-Semantic Primitive Matching for Cross-View Geo-Localization Beyond Urban Environments},
-  author={Peterson, Mason and Qingyuan, Li and Jia, Yixuan and Cladera, Fernando and Nieto-Granda, Carlos and Taylor, Camillo Jose and How, Jonathan P},
-  journal={arXiv preprint arXiv:2606.06312},
-  year={2026}
+  author={Peterson, Mason and Li, Qingyuan and Jia, Yixuan and Cladera, Fernando and Nieto-Granda, Carlos and Taylor, Camillo Jose and How, Jonathan P},
+  journal={IEEE Robotics and Automation Letters},
+  volume={12},
+  number={1},
+  pages={915--922},
+  year={2026},
+  doi={10.1109/LRA.2026.3754364}
 }
 ```
 
