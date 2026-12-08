@@ -9,6 +9,8 @@ A ROS2 wrapper is coming soon!
 This repo contains instructions for running the Meridian pipeline on our self-collected datasets.
 For now, we have a small sampler for use as a demo, but our full cross-view geo-localization "Camp Dataset" will be released soon.
 
+Check out our project page [here](https://acl.mit.edu/meridian) for videos and more info!
+
 ![demo](./media/demo.gif)
 
 ## Citation
