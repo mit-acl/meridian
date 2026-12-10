@@ -1,3 +1,10 @@
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import numpy as np
 import os
 import yaml
@@ -23,7 +30,7 @@ from meridian.pipeline.data import SegmentMappingData
 from meridian.segmenter.segmenter3d import Segmenter
 from meridian.map3d.segment_mapper import SegmentMapper
 from meridian.map3d.map import SegmentMap
-from meridian.utils import check_body_z_up, namecard
+from meridian.utils import check_body_z_up
 
 
 @dataclass
@@ -565,7 +572,6 @@ if __name__ == "__main__":
         help="Draw occluded points as black in 3D video pane.",
     )
     args = parser.parse_args()
-    namecard()
 
     segment_mapping(
         args.params,

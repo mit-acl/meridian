@@ -6,6 +6,13 @@ interactively, then this pipeline estimates a UTM-aligned trajectory via
 either Arun's rigid frame alignment or a GTSAM pose-graph optimizer.
 """
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 import json
 import logging
@@ -26,7 +33,6 @@ from robotdatapy.transform import aruns, transform_to_gtsam
 from meridian.cross_view.rpgo import se2_to_se3
 from meridian.params.data_params import LandmarkPoseEstimationDataParams
 from meridian.params.pipeline_params import LandmarkPoseEstimationParams
-from meridian.utils import namecard
 
 logger = logging.getLogger(__name__)
 
@@ -884,7 +890,6 @@ if __name__ == "__main__":
         help="Append to existing landmarks file instead of skipping interactive tool",
     )
     args = parser.parse_args()
-    namecard()
 
     gt_landmark_pose_estimation(
         params_path=args.params,

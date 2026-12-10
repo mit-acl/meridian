@@ -12,6 +12,13 @@ Usage:
         -a path/to/aerial.tiff [-s DOWNSAMPLE] -o /path/to/output
 """
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 import logging
 import multiprocessing
@@ -37,7 +44,7 @@ from meridian.map2d.aerial_patch_primitive_mapping import (
 )
 from meridian.pipeline.cross_view_matching import _aerial_viz_worker
 from meridian.pipeline.data import CrossViewLocalizationData
-from meridian.utils import namecard, save_commit_hash, save_params
+from meridian.utils import save_commit_hash, save_params
 
 
 def aerial_patch_mapping(
@@ -239,7 +246,6 @@ if __name__ == "__main__":
         help="Enable INFO-level logging.",
     )
     args = parser.parse_args()
-    namecard()
     if args.params is None and args.aerial_img is None:
         parser.error("one of -p/--params or -a/--aerial-img is required")
 
