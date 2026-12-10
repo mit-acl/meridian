@@ -36,7 +36,9 @@ def namecard(file=None, color=None):
     """
     file = sys.stdout if file is None else file
     if color is None:
-        color = getattr(file, "isatty", lambda: False)() and "NO_COLOR" not in os.environ
+        color = (
+            getattr(file, "isatty", lambda: False)() and "NO_COLOR" not in os.environ
+        )
     if color:
         pad = " " * 3
         blank = " " * len(_NAMECARD[0])

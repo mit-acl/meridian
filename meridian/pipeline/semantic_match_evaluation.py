@@ -9,6 +9,13 @@ For every sampled true geometric match (ground↔aerial point or line), records:
 Histograms (PDF-normalised), statistics, and raw arrays are saved to the output directory.
 """
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 import logging
 import random
@@ -23,7 +30,6 @@ from robotdatapy.data import PoseData
 from meridian.map3d.submap import FrameType, Submap
 from meridian.params.data_params import SemanticMatchEvaluationDataParams
 from meridian.params.pipeline_params import SemanticMatchEvaluationParams
-from meridian.utils import namecard
 
 logger = logging.getLogger(__name__)
 
@@ -538,5 +544,4 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output", required=True, help="Output directory")
     parser.add_argument("--run", default=None, help="Run key within params file")
     args = parser.parse_args()
-    namecard()
     semantic_match_evaluation(args.params, args.output, args.run)
