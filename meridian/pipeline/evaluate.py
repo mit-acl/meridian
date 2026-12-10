@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Union, List, Tuple, Dict
 
 from meridian.pipeline.result import PoseEstimationResultMatrix
-from meridian.utils import expandvars_recursive
+from meridian.utils import expandvars_recursive, namecard
 
 STANDARD_YAW_DIFFS = {
     "all": (0.0, 180.0),
@@ -205,6 +205,7 @@ def main():
         help="Distance threshold for evaluation (in meters).",
     )
     args = parser.parse_args()
+    namecard()
 
     eval_params = EvalParams(
         robot_names=args.robots,

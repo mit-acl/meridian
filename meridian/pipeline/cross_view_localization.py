@@ -49,7 +49,7 @@ from meridian.params.data_params import (
     SegmentMappingDataParams,
 )
 from meridian.register.registerer import Registerer2D
-from meridian.utils import save_params
+from meridian.utils import namecard, save_params
 
 logger = logging.getLogger(__name__)
 
@@ -1047,6 +1047,7 @@ if __name__ == "__main__":
         help="Enable INFO-level logging.",
     )
     args = parser.parse_args()
+    namecard()
 
     if args.debug:
         logging.basicConfig(

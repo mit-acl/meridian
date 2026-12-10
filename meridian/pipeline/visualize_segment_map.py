@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from meridian.map3d.map import SegmentMap
-from meridian.utils import clean_up_points
+from meridian.utils import clean_up_points, namecard
 from meridian.viz.utils import color_from_seed
 
 
@@ -69,6 +69,7 @@ def main():
         help="Voxel-grid downsample size in meters (default 0.5; set 0 to disable)",
     )
     args = parser.parse_args()
+    namecard()
 
     visualize_segment_map(
         input_path=args.input,

@@ -25,6 +25,7 @@ from matplotlib.cm import ScalarMappable
 
 from meridian.primitive.primitive import LinePrimitive, PointPrimitive
 from meridian.viz.utils import color_from_seed
+from meridian.utils import namecard
 
 
 NEUTRAL_COLOR = "0.6"
@@ -518,6 +519,7 @@ if __name__ == "__main__":
         help="Maximum similarity for colorbar (default: 1.0)",
     )
     args = parser.parse_args()
+    namecard()
 
     aerial_segments = _load_segments(args.aerial)
     ground_segments = _load_segments(args.ground)
