@@ -23,7 +23,7 @@ from meridian.pipeline.data import SegmentMappingData
 from meridian.segmenter.segmenter3d import Segmenter
 from meridian.map3d.segment_mapper import SegmentMapper
 from meridian.map3d.map import SegmentMap
-from meridian.utils import check_body_z_up
+from meridian.utils import check_body_z_up, namecard
 
 
 @dataclass
@@ -565,6 +565,7 @@ if __name__ == "__main__":
         help="Draw occluded points as black in 3D video pane.",
     )
     args = parser.parse_args()
+    namecard()
 
     segment_mapping(
         args.params,

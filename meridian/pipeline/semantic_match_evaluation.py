@@ -23,6 +23,7 @@ from robotdatapy.data import PoseData
 from meridian.map3d.submap import FrameType, Submap
 from meridian.params.data_params import SemanticMatchEvaluationDataParams
 from meridian.params.pipeline_params import SemanticMatchEvaluationParams
+from meridian.utils import namecard
 
 logger = logging.getLogger(__name__)
 
@@ -537,4 +538,5 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output", required=True, help="Output directory")
     parser.add_argument("--run", default=None, help="Run key within params file")
     args = parser.parse_args()
+    namecard()
     semantic_match_evaluation(args.params, args.output, args.run)

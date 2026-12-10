@@ -82,7 +82,7 @@ from meridian.pipeline.data import (
     SegmentMappingData,
 )
 from meridian.register.registerer import Registerer2D
-from meridian.utils import check_body_z_up, save_commit_hash, save_params
+from meridian.utils import check_body_z_up, namecard, save_commit_hash, save_params
 from meridian.viz.cross_view_viz import viz_ground_segments, viz_alignment_fitness
 from meridian.viz.incremental import (
     make_utm_to_pixel,
@@ -1218,6 +1218,7 @@ if __name__ == "__main__":
         help="With --movie, also open a live OpenCV window for each frame.",
     )
     args = parser.parse_args()
+    namecard()
 
     if args.debug:
         logging.basicConfig(

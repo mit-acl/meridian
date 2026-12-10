@@ -15,6 +15,7 @@ from meridian.pipeline.cross_view_matching import (
 )
 from meridian.cross_view.place_recognition import CrossViewPlaceRecognition
 from meridian.params import CrossViewPlaceRecognitionParams
+from meridian.utils import namecard
 
 logger = logging.getLogger(__name__)
 
@@ -606,6 +607,7 @@ if __name__ == "__main__":
         help="Path to existing ground directory (skips ground segmentation).",
     )
     args = parser.parse_args()
+    namecard()
 
     pathlib.Path(args.output).mkdir(parents=True, exist_ok=True)
 

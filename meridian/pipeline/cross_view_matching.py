@@ -29,7 +29,12 @@ from meridian.params import (
 from meridian.params.params_checks import require_frame_descriptor
 from meridian.cross_view.place_recognition import CrossViewPlaceRecognition
 from meridian.pipeline.data import CrossViewLocalizationData
-from meridian.utils import expandvars_recursive, save_commit_hash, save_params
+from meridian.utils import (
+    expandvars_recursive,
+    namecard,
+    save_commit_hash,
+    save_params,
+)
 from meridian.segmenter.aerial_segmenter import AerialSegmenter
 from meridian.map2d.segment_to_primitive import SegmentToPrimitiveConverter
 from meridian.map2d.aerial_patch_primitive_mapping import (
@@ -1055,6 +1060,7 @@ if __name__ == "__main__":
         help="Enable INFO-level logging.",
     )
     args = parser.parse_args()
+    namecard()
 
     if args.debug:
         logging.basicConfig(
