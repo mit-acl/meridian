@@ -256,8 +256,10 @@ class AerialPatchPrimitiveMapping:
             for i, x1 in enumerate(range(0, w - patch_size_px + 1, stride))
         ]
 
-        # Phase 1: serial segmentation (GPU-bound)
+        # Phase 1: serial segmentation (GPU-bound). An all-black patch (padding or
+        # no-data) is not segmented and gets no primitives and no descriptor.
         segmentation_results = []
+        blank_crops = set()
         seg_iterator = patches
         if show_progress:
             seg_iterator = tqdm(seg_iterator, desc="Aerial segmentation")
@@ -268,6 +270,9 @@ class AerialPatchPrimitiveMapping:
             # Reject thin/elongated segments
             thresh = self.converter.params.aerial_segment_line_rejection_thresh_m
             sub_crops = _compute_sub_patch_crops(crop, seg_size_px, img_w, img_h)
+            if not patch_img.any():
+                blank_crops.add(crop)
+                sub_crops = []
             sub_patch_results = []
             for sub_crop in sub_crops:
                 aerial_segments = self.aerial_segmenter.run(img, crop=sub_crop)
@@ -344,21 +349,26 @@ class AerialPatchPrimitiveMapping:
 
         # Place recognition (GPU) stays serial in the main process; then assemble
         # submaps and (optionally) intermediates, reattaching main-side patch_img.
+        if blank_crops:
+            logger.info(
+                f"Aerial batch: {len(blank_crops)} all-black patches left empty"
+            )
         for crop, submap, primitives in patch_results:
-            submap.descriptor = self.aerial_segmenter.get_crop_descriptor(
-                img, crop=crop
-            )
-            if submap.descriptor is None:
-                raise RuntimeError(
-                    f"Aerial patch {crop} got no place-recognition descriptor "
-                    "(frame_descriptor="
-                    f"{self.aerial_segmenter.frame_descriptor_type!r}). "
-                    "aerial_segmenter.get_crop_descriptor returned None; check the "
-                    "aerial_segmenter frame_descriptor and semantics settings."
+            if crop not in blank_crops:
+                submap.descriptor = self.aerial_segmenter.get_crop_descriptor(
+                    img, crop=crop
                 )
-            CrossViewPlaceRecognition.tag(
-                submap, self.aerial_segmenter.frame_descriptor_type
-            )
+                if submap.descriptor is None:
+                    raise RuntimeError(
+                        f"Aerial patch {crop} got no place-recognition descriptor "
+                        "(frame_descriptor="
+                        f"{self.aerial_segmenter.frame_descriptor_type!r}). "
+                        "aerial_segmenter.get_crop_descriptor returned None; check the "
+                        "aerial_segmenter frame_descriptor and semantics settings."
+                    )
+                CrossViewPlaceRecognition.tag(
+                    submap, self.aerial_segmenter.frame_descriptor_type
+                )
 
             submaps[crop] = submap
             if return_intermediates:
