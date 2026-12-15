@@ -1,5 +1,6 @@
 import logging
 import math
+import multiprocessing
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -44,25 +45,32 @@ class AerialSegmentationResult:
 # ---------------------------------------------------------------------------
 
 
-def _compute_sub_patch_crops(patch_crop, seg_size_px):
+def _compute_sub_patch_crops(patch_crop, seg_size_px, img_w=None, img_h=None):
     """Tile a patch crop into overlapping sub-patch crops.
 
     Returns [(x1, y1, x2, y2), ...] in full-image pixel coords.
     If seg_size_px >= patch dimension, returns [patch_crop].
+    With img_w / img_h (the image size before padding), only the part of the patch
+    inside the image is tiled; if that part is narrower than a tile, the tile ends at
+    the image edge (reaching back over the previous patch), so the segmenter does not
+    see the black padding.
     """
     x1, y1, x2, y2 = patch_crop
-    pw, ph = x2 - x1, y2 - y1
+    clip_x = img_w is not None and x2 > img_w
+    clip_y = img_h is not None and y2 > img_h
+    pw = (img_w if clip_x else x2) - x1
+    ph = (img_h if clip_y else y2) - y1
 
-    def _offsets(total, tile):
+    def _offsets(total, tile, clipped, start):
         if tile >= total:
-            return [0]
+            return [max(total - tile, -start)] if clipped else [0]
         n = math.ceil(total / tile)
         stride = (total - tile) / (n - 1)
         return [round(stride * k) for k in range(n)]
 
     crops = []
-    for dy in _offsets(ph, seg_size_px):
-        for dx in _offsets(pw, seg_size_px):
+    for dy in _offsets(ph, seg_size_px, clip_y, y1):
+        for dx in _offsets(pw, seg_size_px, clip_x, x1):
             crops.append(
                 (x1 + dx, y1 + dy, x1 + dx + seg_size_px, y1 + dy + seg_size_px)
             )
@@ -213,6 +221,18 @@ class AerialPatchPrimitiveMapping:
         if stride <= 0:
             raise ValueError("Patch overlap too large; stride becomes non-positive.")
 
+        # Pad the right/bottom with black so the patch grid (patches at multiples of
+        # stride) reaches the image edges instead of dropping the remainder. The
+        # segmentation sub-crops stay inside the unpadded image (img_w, img_h).
+        img_h, img_w = h, w
+        pad_h = max(patch_size_px - h, -(h - patch_size_px) % stride)
+        pad_w = max(patch_size_px - w, -(w - patch_size_px) % stride)
+        if pad_h or pad_w:
+            pad = ((0, pad_h), (0, pad_w)) + ((0, 0),) * (img.ndim - 2)
+            img = np.pad(img, pad)
+            logger.info(f"Aerial batch: padded {pad_w}px right, {pad_h}px bottom")
+            h, w = img.shape[:2]
+
         logger.info(
             f"Aerial batch: img={w}x{h}px, pixel_len_m={pixel_len_m:.6f}, "
             f"patch={patch_size_px}px ({patch_size_m}m), stride={stride}px, overlap={overlap}"
@@ -236,8 +256,10 @@ class AerialPatchPrimitiveMapping:
             for i, x1 in enumerate(range(0, w - patch_size_px + 1, stride))
         ]
 
-        # Phase 1: serial segmentation (GPU-bound)
+        # Phase 1: serial segmentation (GPU-bound). An all-black patch (padding or
+        # no-data) is not segmented and gets no primitives and no descriptor.
         segmentation_results = []
+        blank_crops = set()
         seg_iterator = patches
         if show_progress:
             seg_iterator = tqdm(seg_iterator, desc="Aerial segmentation")
@@ -247,7 +269,10 @@ class AerialPatchPrimitiveMapping:
 
             # Reject thin/elongated segments
             thresh = self.converter.params.aerial_segment_line_rejection_thresh_m
-            sub_crops = _compute_sub_patch_crops(crop, seg_size_px)
+            sub_crops = _compute_sub_patch_crops(crop, seg_size_px, img_w, img_h)
+            if not patch_img.any():
+                blank_crops.add(crop)
+                sub_crops = []
             sub_patch_results = []
             for sub_crop in sub_crops:
                 aerial_segments = self.aerial_segmenter.run(img, crop=sub_crop)
@@ -291,8 +316,12 @@ class AerialPatchPrimitiveMapping:
         max_workers = self.converter.params.sparse_conversion_max_threads
         patch_results = []  # list of (crop, submap, primitives)
         if max_workers > 1 and len(segmentation_results) > 1:
+            # Spawned (not forked) workers: forked children of this large process
+            # (all patches' segmentation results) copy its pages as they touch them
+            # and can OOM the machine. Each spawned worker costs ~1 GB of imports.
             with ProcessPoolExecutor(
-                max_workers=max_workers,
+                max_workers=min(max_workers, 6),
+                mp_context=multiprocessing.get_context("spawn"),
                 initializer=_patch_worker_init,
                 initargs=(self.converter,),
             ) as executor:
@@ -320,21 +349,26 @@ class AerialPatchPrimitiveMapping:
 
         # Place recognition (GPU) stays serial in the main process; then assemble
         # submaps and (optionally) intermediates, reattaching main-side patch_img.
+        if blank_crops:
+            logger.info(
+                f"Aerial batch: {len(blank_crops)} all-black patches left empty"
+            )
         for crop, submap, primitives in patch_results:
-            submap.descriptor = self.aerial_segmenter.get_crop_descriptor(
-                img, crop=crop
-            )
-            if submap.descriptor is None:
-                raise RuntimeError(
-                    f"Aerial patch {crop} got no place-recognition descriptor "
-                    "(frame_descriptor="
-                    f"{self.aerial_segmenter.frame_descriptor_type!r}). "
-                    "aerial_segmenter.get_crop_descriptor returned None; check the "
-                    "aerial_segmenter frame_descriptor and semantics settings."
+            if crop not in blank_crops:
+                submap.descriptor = self.aerial_segmenter.get_crop_descriptor(
+                    img, crop=crop
                 )
-            CrossViewPlaceRecognition.tag(
-                submap, self.aerial_segmenter.frame_descriptor_type
-            )
+                if submap.descriptor is None:
+                    raise RuntimeError(
+                        f"Aerial patch {crop} got no place-recognition descriptor "
+                        "(frame_descriptor="
+                        f"{self.aerial_segmenter.frame_descriptor_type!r}). "
+                        "aerial_segmenter.get_crop_descriptor returned None; check the "
+                        "aerial_segmenter frame_descriptor and semantics settings."
+                    )
+                CrossViewPlaceRecognition.tag(
+                    submap, self.aerial_segmenter.frame_descriptor_type
+                )
 
             submaps[crop] = submap
             if return_intermediates:

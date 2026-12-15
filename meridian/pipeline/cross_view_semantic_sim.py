@@ -12,6 +12,13 @@ Usage:
         --sim-min 0.3 --sim-max 0.9
 """
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 import pathlib
 import pickle

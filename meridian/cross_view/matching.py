@@ -682,6 +682,8 @@ class CrossViewMatching:
         aerial_key_to_tuple = _aerial_key_to_tuple
 
         for aerial_key in aerial_submaps_2d:
+            if len(aerial_submaps_2d[aerial_key].segments) == 0:
+                continue  # all-black patch: nothing to match
             i_a, j_a = aerial_key_to_tuple(aerial_key)
             x1_m = i_a * stride_m
             y1_m = j_a * stride_m

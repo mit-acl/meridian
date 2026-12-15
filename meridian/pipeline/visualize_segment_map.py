@@ -1,5 +1,12 @@
 """Render a 2D top-down view of a SegmentMap for quick inspection."""
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 
 import matplotlib.pyplot as plt

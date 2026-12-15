@@ -9,6 +9,13 @@ For every sampled true geometric match (ground↔aerial point or line), records:
 Histograms (PDF-normalised), statistics, and raw arrays are saved to the output directory.
 """
 
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
+
 import argparse
 import logging
 import random

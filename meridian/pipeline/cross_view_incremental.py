@@ -5,13 +5,13 @@ matching, CLIPPER outlier rejection, and PGO. Operates as a state machine
 with two gates before committing to global localization:
 
 - PRE: configured-mode matching with free rotation, CLIPPER over accumulated
-  candidates, no PGO. Once CLIPPER inliers >= consistent_loop_closure_thresh
-  (gate #1), an attempt is made.
+  candidates, no PGO. Once the number of ground submaps with a CLIPPER inlier
+  >= consistent_loop_closure_thresh (gate #1), an attempt is made.
 - ATTEMPT (synchronous, may be retried): PGO on PRE candidates -> rough
   trajectory -> rerun max_intersection + translation_only matching on
-  submaps 1..n -> CLIPPER on rerun candidates. Gate #2: if rerun inliers
-  >= rot_constrained_consistent_lc_thresh AND inliers-per-submap
-  (inliers / total ground submaps) >= rot_constrained_consistent_lc_frac,
+  submaps 1..n -> CLIPPER on rerun candidates. Gate #2: if the number of
+  submaps with a rerun inlier >= rot_constrained_consistent_lc_thresh AND the
+  fraction of all ground submaps with one >= rot_constrained_consistent_lc_frac,
   commit (replace candidates, run final PGO, transition to POST).
   Otherwise, leave PRE state untouched and retry on the next new submap.
 - POST: per new submap match only that submap with max_intersection +
@@ -21,6 +21,13 @@ with two gates before committing to global localization:
 Instantaneous pose is causal: NaN before successful global localization,
 T_utm_odom @ pose_cam after.
 """
+
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.utils import namecard
+
+    namecard()
 
 import argparse
 import logging
@@ -140,6 +147,15 @@ class CrossViewIncremental:
     _gate2_passed_submap_count: Optional[int] = field(default=None, init=False)
     _compute_wall_time: float = field(default=0.0, init=False)
     _last_descriptor_position: Optional[np.ndarray] = field(default=None, init=False)
+    # Frame grid shared across chunks: frame k is at _frame_grid_t0 + k * dt, and
+    # _next_frame_k is the first frame not yet scheduled
+    _frame_grid_t0: Optional[float] = field(default=None, init=False)
+    _next_frame_k: int = field(default=0, init=False)
+    # One progress bar over the whole run (all chunks), positioned at the frame
+    # grid index. The driver sets _progress_tf (the bag end time) when chunking
+    # so the bar is sized to the full bag rather than the first chunk.
+    _progress_tf: Optional[float] = field(default=None, init=False)
+    _pbar: Optional[tqdm.tqdm] = field(default=None, init=False, repr=False)
     _timing: dict = field(
         default_factory=lambda: {
             "data": [],
@@ -170,11 +186,26 @@ class CrossViewIncremental:
             t0 = max(data.img_data.t0, data.depth_data.t0, data.camera_pose_data.t0)
             tf = min(data.img_data.tf, data.depth_data.tf, data.camera_pose_data.tf)
 
-        times = np.arange(t0, tf, self.mapping_params.dt)
-        print(f"Processing {len(times)} frames from t={t0:.2f} to t={tf:.2f}")
+        # One frame grid (anchored at the first chunk's start) across all chunks,
+        # so the processed frames do not depend on max_time. A frame that fell
+        # in the gap between the previous chunk's last message and this chunk's
+        # first (at most dt before t0) is processed here on its nearest image.
+        dt = self.mapping_params.dt
+        if self._frame_grid_t0 is None:
+            self._frame_grid_t0 = t0
+        k0 = int(np.ceil((t0 - dt - self._frame_grid_t0) / dt - 1e-6))
+        k1 = int(np.ceil((tf - self._frame_grid_t0) / dt - 1e-6))
+        k0 = max(k0, self._next_frame_k)
+        ks = np.arange(k0, k1)
+        times = self._frame_grid_t0 + dt * ks
+        self._next_frame_k = max(k1, self._next_frame_k)
+        tqdm.tqdm.write(f"Processing {len(times)} frames from t={t0:.2f} to t={tf:.2f}")
+        pbar = self._progress_bar(k1)
 
         t_loop_start = time.time()
-        for t in tqdm.tqdm(times, desc="Incremental cross-view"):
+        for k, t in zip(ks, times):
+            # frames before k are done (or were skipped by an empty chunk / gap)
+            pbar.update(max(0, int(k) - pbar.n))
             if self._early_terminate:
                 break
             t_data_start = time.time()
@@ -241,8 +272,40 @@ class CrossViewIncremental:
                 # whenever the transform changes.
                 self._sync_viz_pose_history()
                 self._movie.write_frame(img_t, img, self._viz_pose_history)
+        else:
+            pbar.update(max(0, k1 - pbar.n))
 
         self._compute_wall_time += time.time() - t_loop_start
+
+    def _progress_bar(self, k_end: int) -> tqdm.tqdm:
+        """Run-wide frame progress bar, created on the first chunk. `k_end` is
+        the end of the current chunk's frame range (grows the bar if the
+        full-bag estimate was short)."""
+        if self._pbar is None:
+            total = k_end
+            if self._progress_tf is not None:
+                dt = self.mapping_params.dt
+                n_full = int(
+                    np.ceil((self._progress_tf - self._frame_grid_t0) / dt - 1e-6)
+                )
+                total = max(total, n_full)
+            self._pbar = tqdm.tqdm(
+                total=total, desc="Incremental cross-view", unit="frame"
+            )
+        elif k_end > self._pbar.total:
+            self._pbar.total = k_end
+            self._pbar.refresh()
+        return self._pbar
+
+    def close_progress(self, complete: bool):
+        """Close the run-wide bar. With `complete`, fill it to 100% (frames at
+        the bag tail or in empty chunks are never visited)."""
+        if self._pbar is None:
+            return
+        if complete:
+            self._pbar.update(max(0, self._pbar.total - self._pbar.n))
+        self._pbar.close()
+        self._pbar = None
 
     # ------------------------------------------------------------------
     # New-submap handler
@@ -1121,12 +1184,15 @@ def cross_view_incremental(
             else:
                 pipeline.run(init_data)
         else:
+            pipeline._progress_tf = full_tf
             chunk_idx = 0
-            print(
+            tqdm.tqdm.write(
                 f"Running chunk {chunk_idx} ({full_t0:.2f} to {init_time_range[1]:.2f})..."
             )
             if _chunk_is_empty(init_data):
-                print(f"Chunk {chunk_idx} has no data in one or more topics; skipping.")
+                tqdm.tqdm.write(
+                    f"Chunk {chunk_idx} has no data in one or more topics; skipping."
+                )
             else:
                 pipeline.run(init_data)
             del init_data
@@ -1136,14 +1202,14 @@ def cross_view_incremental(
                 if pipeline._early_terminate:
                     break
                 chunk_end = min(chunk_start + mapping_data_params.max_time, full_tf)
-                print(
+                tqdm.tqdm.write(
                     f"Running chunk {chunk_idx} ({chunk_start:.2f} to {chunk_end:.2f})..."
                 )
                 data = SegmentMappingData.from_params(
                     mapping_data_params, time_range=(chunk_start, chunk_end)
                 )
                 if _chunk_is_empty(data):
-                    print(
+                    tqdm.tqdm.write(
                         f"Chunk {chunk_idx} has no data in one or more topics; skipping."
                     )
                 else:
@@ -1153,8 +1219,11 @@ def cross_view_incremental(
                 chunk_idx += 1
     except KeyboardInterrupt:
         interrupted = True
-        print("\nInterrupted by user — finalizing outputs so far...")
+        tqdm.tqdm.write("\nInterrupted by user — finalizing outputs so far...")
     finally:
+        pipeline.close_progress(
+            complete=not interrupted and not pipeline._early_terminate
+        )
         wall_time = time.time() - wc_t0
         print(f"Pipeline took {wall_time:.2f}s")
         try:
