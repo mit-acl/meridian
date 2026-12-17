@@ -70,6 +70,10 @@ class AerialPatchParams(ParamsBase):
     )
     aerial_img_patch_overlap: float = 0.5
     aerial_min_dist_to_border_m: float = 0.5
+    # Processes for the per-patch sparse conversion (<= 1 runs it serially).
+    # Separate from sparse_conversion_max_threads: these workers are spawned
+    # and each costs ~1 GB of imports.
+    aerial_conversion_max_workers: int = 6
 
 
 @dataclass

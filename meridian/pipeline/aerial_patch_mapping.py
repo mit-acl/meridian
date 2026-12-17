@@ -142,7 +142,7 @@ def aerial_patch_mapping(
     # Parallel visualization. Spawned (not forked) workers: forked children of
     # this ~16 GB process copy its pages as they touch them and can OOM the
     # machine. Each spawned worker costs ~1 GB of imports, so keep the pool small.
-    max_workers = min(conversion_params.sparse_conversion_max_threads, 2)
+    max_workers = viz_params.aerial_viz_max_workers
     futures = {}
     with ProcessPoolExecutor(
         max_workers=max_workers, mp_context=multiprocessing.get_context("spawn")

@@ -269,7 +269,8 @@ class AerialPatchPrimitiveMapping:
         # Phase 2: sparse conversion. Each patch is an independent submap, so
         # parallelize *across patches* (the CPU-bound line-merge dominates here),
         # forcing the per-segment classify inside convert() to run serially so we
-        # use sparse_conversion_max_threads patch processes, not that many squared.
+        # use aerial_conversion_max_workers patch processes, not that many times
+        # sparse_conversion_max_threads.
         # patch_img is only needed for intermediates/viz, not conversion, so keep
         # it main-side (keyed by crop) instead of shipping it through the pool.
         border_dist_m = self.patch_params.aerial_min_dist_to_border_m
@@ -289,14 +290,14 @@ class AerialPatchPrimitiveMapping:
                 patch_size_m,
             )
 
-        max_workers = self.converter.params.sparse_conversion_max_threads
+        max_workers = self.patch_params.aerial_conversion_max_workers
         patch_results = []  # list of (crop, submap, primitives)
         if max_workers > 1 and len(segmentation_results) > 1:
             # Spawned (not forked) workers: forked children of this large process
             # (all patches' segmentation results) copy its pages as they touch them
             # and can OOM the machine. Each spawned worker costs ~1 GB of imports.
             with ProcessPoolExecutor(
-                max_workers=min(max_workers, 6),
+                max_workers=max_workers,
                 mp_context=multiprocessing.get_context("spawn"),
                 initializer=_patch_worker_init,
                 initargs=(self.converter,),
