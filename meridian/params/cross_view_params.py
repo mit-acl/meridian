@@ -40,9 +40,6 @@ class CrossViewVisualizationParams(ParamsBase):
     aerial_viz_line_width_m: float = 0.2
     aerial_viz_target_size_kb: int = 200
     match_viz_target_size_kb: int = 200
-    # Processes for aerial_patch_mapping's per-patch viz (>= 1). Each is spawned
-    # and costs ~1 GB of imports.
-    aerial_viz_max_workers: int = 2
 
     # Trajectory plot colors
     estimated_trajectory_color: str = "#fa5ff7"  # light magenta
