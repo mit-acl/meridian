@@ -9,6 +9,7 @@ names and values.
 import sys
 
 import numpy as np
+from robotdatapy.data import PoseData
 from scipy.spatial.transform import Rotation as Rot
 
 
@@ -73,10 +74,11 @@ def resolve_T_camera_flu(T_camera_flu, camera_pose_data, max_rot_diff_deg=1.0):
     Returns:
         4x4 T_camera_flu, or None if neither source is set.
     """
-    T_post = (camera_pose_data or {}).get("T_postmultiply")
-    if T_post is None:
+    if (camera_pose_data or {}).get("T_postmultiply") is None:
         return T_camera_flu
-    T_camera_body = np.linalg.inv(np.asarray(T_post, dtype=float).reshape((4, 4)))
+    # a 4x4 matrix, or a lookup in a bag's TF (which reads the bag)
+    T_post = PoseData.resolve_transform_lookups(camera_pose_data)["T_postmultiply"]
+    T_camera_body = np.linalg.inv(T_post)
     if T_camera_flu is None:
         return T_camera_body
     R_diff = T_camera_flu[:3, :3].T @ T_camera_body[:3, :3]

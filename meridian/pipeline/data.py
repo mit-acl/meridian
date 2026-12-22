@@ -1,4 +1,6 @@
 import logging
+import pickle
+
 import numpy as np
 from dataclasses import dataclass
 from typing import Union
@@ -105,7 +107,13 @@ class CrossViewLocalizationData:
         return np.column_stack([cols, rows])
 
     @classmethod
-    def from_params(cls, params: Union[str, CrossViewLocalizationDataParams]):
+    def from_params(
+        cls,
+        params: Union[str, CrossViewLocalizationDataParams],
+        aerial_only: bool = False,
+    ):
+        """Load the aerial image, and unless aerial_only, the ground truth, ground map,
+        and T_camera_flu (which can need the ground bag, for TF lookups)."""
         if type(params) is str:
             params_file = params
             params = CrossViewLocalizationDataParams.load(params_file)
@@ -160,15 +168,13 @@ class CrossViewLocalizationData:
                     f"Auto-detected aerial pixel size: {aerial_img_scale:.6f} m/px"
                 )
 
-        gt_pose_data = (
-            PoseData.from_dict(params.gt_pose_data) if params.gt_pose_data else None
-        )
-
-        ground_map = (
-            cls._load_ground_map(params.ground_map_path)
-            if params.ground_map_path is not None
-            else None
-        )
+        gt_pose_data, ground_map, T_camera_flu = None, None, None
+        if not aerial_only:
+            if params.gt_pose_data:
+                gt_pose_data = PoseData.from_dict(params.gt_pose_data)
+            if params.ground_map_path is not None:
+                ground_map = cls._load_ground_map(params.ground_map_path)
+            T_camera_flu = params.resolve_T_camera_flu()
 
         return cls(
             aerial_img=aerial_img,
@@ -176,7 +182,7 @@ class CrossViewLocalizationData:
             ground_map=ground_map,
             gt_pose_data=gt_pose_data,
             aerial_img_scale=aerial_img_scale,
-            T_camera_flu=params.T_camera_flu,
+            T_camera_flu=T_camera_flu,
             geotiff_transform=geotiff_transform,
             native_crs=native_crs,
             utm_crs=utm_crs,
@@ -233,6 +239,20 @@ class CrossViewLocalizationData:
         return ground_map
 
 
+# Loaded pose data, by its params. Pose data covers the whole bag and is small, but reading it
+# from a bag is slow (bag_tf scans all of the bag's TF), so load it once instead of once per
+# chunk of SegmentMappingData.
+_POSE_DATA_CACHE = {}
+
+
+def _load_pose_data(pose_data_dict: dict) -> PoseData:
+    """PoseData.from_dict, read once per pose_data_dict; each call returns its own copy."""
+    key = pickle.dumps(pose_data_dict)
+    if key not in _POSE_DATA_CACHE:
+        _POSE_DATA_CACHE[key] = PoseData.from_dict(pose_data_dict)
+    return _POSE_DATA_CACHE[key].copy()
+
+
 @dataclass
 class SegmentMappingData:
     img_data: ImgData
@@ -276,7 +296,7 @@ class SegmentMappingData:
         img_data = ImgData.from_dict(img_data_dict) if img_data_dict else None
         depth_data = ImgData.from_dict(depth_data_dict) if depth_data_dict else None
         camera_pose_data = (
-            PoseData.from_dict(camera_pose_data_dict) if camera_pose_data_dict else None
+            _load_pose_data(camera_pose_data_dict) if camera_pose_data_dict else None
         )
 
         # Point cloud support

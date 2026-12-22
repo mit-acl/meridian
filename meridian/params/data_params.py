@@ -41,20 +41,34 @@ class CrossViewLocalizationDataParams(ParamsBase):
             self.T_camera_flu = np.array(self.T_camera_flu).reshape((4, 4))
         if self.gt_pose_data is not None:
             self.gt_pose_data = expandvars_recursive(self.gt_pose_data)
+        # segment_mapping_data.camera_pose_data (set by load), for resolve_T_camera_flu
+        self._camera_pose_data = None
+        self._T_camera_flu_resolved = False
 
     @classmethod
     def load(cls, source: str, run: str = None):
-        """ParamsBase.load, then default / check T_camera_flu against
-        segment_mapping_data.camera_pose_data (params_checks.resolve_T_camera_flu)."""
+        """ParamsBase.load, plus segment_mapping_data.camera_pose_data for
+        resolve_T_camera_flu."""
         params = super().load(source, run=run)
         try:
             mapping_data = SegmentMappingDataParams.load(source, run=run)
         except FileNotFoundError:
             mapping_data = None
-        params.T_camera_flu = resolve_T_camera_flu(
-            params.T_camera_flu, mapping_data.camera_pose_data if mapping_data else None
+        params._camera_pose_data = (
+            mapping_data.camera_pose_data if mapping_data else None
         )
         return params
+
+    def resolve_T_camera_flu(self):
+        """Default / check T_camera_flu against segment_mapping_data.camera_pose_data
+        (params_checks.resolve_T_camera_flu), store it in T_camera_flu, and return it.
+        Separate from load because a T_postmultiply TF lookup reads the ground bag."""
+        if not self._T_camera_flu_resolved:
+            self.T_camera_flu = resolve_T_camera_flu(
+                self.T_camera_flu, self._camera_pose_data
+            )
+            self._T_camera_flu_resolved = True
+        return self.T_camera_flu
 
     def resolve_aerial_dir(self, aerial_dir, required=False):
         """See params_checks.resolve_aerial_dir."""
@@ -110,16 +124,8 @@ class LandmarkPoseEstimationDataParams(ParamsBase):
             self.camera_pose_data = {}
         else:
             self.camera_pose_data = expandvars_recursive(self.camera_pose_data)
-
-        if "T_premultiply" in self.camera_pose_data:
-            self.camera_pose_data["T_premultiply"] = np.array(
-                self.camera_pose_data["T_premultiply"]
-            ).reshape((4, 4))
-
-        if "T_postmultiply" in self.camera_pose_data:
-            self.camera_pose_data["T_postmultiply"] = np.array(
-                self.camera_pose_data["T_postmultiply"]
-            ).reshape((4, 4))
+        # T_premultiply / T_postmultiply (4x4 matrices or TF lookups) are resolved by
+        # robotdatapy's PoseData.from_dict
 
 
 @dataclass
@@ -163,13 +169,5 @@ class SegmentMappingDataParams(ParamsBase):
             self.camera_pose_data = {}
         else:
             self.camera_pose_data = expandvars_recursive(self.camera_pose_data)
-
-        if "T_premultiply" in self.camera_pose_data:
-            self.camera_pose_data["T_premultiply"] = np.array(
-                self.camera_pose_data["T_premultiply"]
-            ).reshape((4, 4))
-
-        if "T_postmultiply" in self.camera_pose_data:
-            self.camera_pose_data["T_postmultiply"] = np.array(
-                self.camera_pose_data["T_postmultiply"]
-            ).reshape((4, 4))
+        # T_premultiply / T_postmultiply (4x4 matrices or TF lookups) are resolved by
+        # robotdatapy's PoseData.from_dict

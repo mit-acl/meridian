@@ -297,7 +297,7 @@ def aerial_patch_mapping(
 
     # Load aerial image
     print("Loading aerial image...")
-    data = CrossViewLocalizationData.from_params(data_params)
+    data = CrossViewLocalizationData.from_params(data_params, aerial_only=True)
     aerial_segmenter_params.pixel_len_m = data.aerial_img_scale
 
     # Build pipeline
