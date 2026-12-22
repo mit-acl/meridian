@@ -987,7 +987,7 @@ def cross_view_incremental(
     incremental_params = CrossViewIncrementalParams.load(params_path, run=run)
     loc_data_params = CrossViewLocalizationDataParams.load(params_path, run=run)
     aerial_dir = loc_data_params.resolve_aerial_dir(aerial_dir, required=True)
-    if loc_data_params.T_camera_flu is None:
+    if loc_data_params.resolve_T_camera_flu() is None:
         raise ValueError(
             "Ground submaps need a body frame: set "
             "cross_view_localization_data.T_camera_flu or "

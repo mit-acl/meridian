@@ -214,8 +214,9 @@ class SegmentMapping:
 
 def _load_T_camera_flu(params_path, run, data_params):
     """T_camera_flu from the cross_view_localization_data section if the params
-    have one (resolved on load), else defaulted from data_params.camera_pose_data
-    alone, so mapping-only params need no localization section.
+    have one (see CrossViewLocalizationDataParams.resolve_T_camera_flu), else
+    defaulted from data_params.camera_pose_data alone, so mapping-only params need
+    no localization section.
     """
     key = CrossViewLocalizationDataParams.params_key
     if os.path.isdir(params_path):
@@ -224,7 +225,9 @@ def _load_T_camera_flu(params_path, run, data_params):
         with open(params_path, "r") as f:
             has_loc = key in (yaml.full_load(f) or {})
     if has_loc:
-        return CrossViewLocalizationDataParams.load(params_path, run=run).T_camera_flu
+        return CrossViewLocalizationDataParams.load(
+            params_path, run=run
+        ).resolve_T_camera_flu()
     return resolve_T_camera_flu(None, data_params.camera_pose_data)
 
 

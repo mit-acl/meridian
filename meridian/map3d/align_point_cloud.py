@@ -64,7 +64,7 @@ class AlignPointCloud:
             point_cloud_data.times[0]
         ).header.frame_id
         camera_frame = img_data.img_header(img_data.times[0]).frame_id
-        T_camera_lidar_static = PoseData.any_static_tf_from_bag(
+        T_camera_lidar_static = PoseData.static_transform_from_bag(
             expandvars_recursive(tf_bag_path), camera_frame, point_cloud_frame
         )
         return T_camera_lidar_static

@@ -107,7 +107,13 @@ class CrossViewLocalizationData:
         return np.column_stack([cols, rows])
 
     @classmethod
-    def from_params(cls, params: Union[str, CrossViewLocalizationDataParams]):
+    def from_params(
+        cls,
+        params: Union[str, CrossViewLocalizationDataParams],
+        aerial_only: bool = False,
+    ):
+        """Load the aerial image, and unless aerial_only, the ground truth, ground map,
+        and T_camera_flu (which can need the ground bag, for TF lookups)."""
         if type(params) is str:
             params_file = params
             params = CrossViewLocalizationDataParams.load(params_file)
@@ -162,15 +168,13 @@ class CrossViewLocalizationData:
                     f"Auto-detected aerial pixel size: {aerial_img_scale:.6f} m/px"
                 )
 
-        gt_pose_data = (
-            PoseData.from_dict(params.gt_pose_data) if params.gt_pose_data else None
-        )
-
-        ground_map = (
-            cls._load_ground_map(params.ground_map_path)
-            if params.ground_map_path is not None
-            else None
-        )
+        gt_pose_data, ground_map, T_camera_flu = None, None, None
+        if not aerial_only:
+            if params.gt_pose_data:
+                gt_pose_data = PoseData.from_dict(params.gt_pose_data)
+            if params.ground_map_path is not None:
+                ground_map = cls._load_ground_map(params.ground_map_path)
+            T_camera_flu = params.resolve_T_camera_flu()
 
         return cls(
             aerial_img=aerial_img,
@@ -178,7 +182,7 @@ class CrossViewLocalizationData:
             ground_map=ground_map,
             gt_pose_data=gt_pose_data,
             aerial_img_scale=aerial_img_scale,
-            T_camera_flu=params.T_camera_flu,
+            T_camera_flu=T_camera_flu,
             geotiff_transform=geotiff_transform,
             native_crs=native_crs,
             utm_crs=utm_crs,
@@ -242,10 +246,11 @@ _POSE_DATA_CACHE = {}
 
 
 def _load_pose_data(pose_data_dict: dict) -> PoseData:
+    """PoseData.from_dict, read once per pose_data_dict; each call returns its own copy."""
     key = pickle.dumps(pose_data_dict)
     if key not in _POSE_DATA_CACHE:
         _POSE_DATA_CACHE[key] = PoseData.from_dict(pose_data_dict)
-    return _POSE_DATA_CACHE[key]
+    return _POSE_DATA_CACHE[key].copy()
 
 
 @dataclass
