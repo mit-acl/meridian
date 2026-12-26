@@ -1,3 +1,10 @@
+# ruff: noqa: E402
+# Namecard first, before this module's own imports.
+if __name__ == "__main__":
+    from meridian.namecard import namecard
+
+    namecard()
+
 import numpy as np
 import matplotlib.pyplot as plt
 import os
