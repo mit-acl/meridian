@@ -1174,6 +1174,7 @@ def cross_view_incremental(
 
     wc_t0 = time.time()
     interrupted = False
+    finished = False
     try:
         if mapping_data_params.max_time is None or full_t0 is None:
             print("Running incremental pipeline (no chunking)...")
@@ -1215,13 +1216,12 @@ def cross_view_incremental(
                 del data
                 chunk_start = chunk_end
                 chunk_idx += 1
+        finished = True
     except KeyboardInterrupt:
         interrupted = True
         tqdm.tqdm.write("\nInterrupted by user — finalizing outputs so far...")
     finally:
-        pipeline.close_progress(
-            complete=not interrupted and not pipeline._early_terminate
-        )
+        pipeline.close_progress(complete=finished and not pipeline._early_terminate)
         wall_time = time.time() - wc_t0
         print(f"Pipeline took {wall_time:.2f}s")
         try:
